@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #1e293b; padding: 1.5rem; }
+    .app { max-width: 720px; margin: 0 auto; background: #fff; padding: 1.5rem; border-radius: 14px; border: 1px solid #e2e8f0; }
+    h1 { margin-bottom: 1rem; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+    .box { background: #f1f5f9; padding: 1rem; border-radius: 10px; text-align: center; }
+    .box span { display: block; font-size: 0.8rem; color: #64748b; }
+    .box strong { font-size: 1.25rem; }
+    .income { color: #15803d; }
+    .expense { color: #b91c1c; }
+    form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.5rem; margin-bottom: 1.25rem; }
+    input, select, button { padding: 0.6rem; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.95rem; }
+    button { background: #0f172a; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    ul { list-style: none; display: grid; gap: 0.5rem; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0.9rem; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .rm { background: #fee2e2; color: #b91c1c; padding: 0.25rem 0.55rem; border-radius: 6px; font-size: 0.8rem; }
+    @media (max-width: 600px) { form { grid-template-columns: 1fr; } .summary { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Expense Tracker</h1>
+    <div class="summary">
+      <div class="box"><span>Balance</span><strong id="balance">₹0</strong></div>
+      <div class="box"><span>Income</span><strong class="income" id="income">₹0</strong></div>
+      <div class="box"><span>Expense</span><strong class="expense" id="expense">₹0</strong></div>
+    </div>
+    <form id="txForm">
+      <input id="title" type="text" placeholder="Description" required />
+      <input id="amount" type="number" placeholder="Amount" min="1" step="0.01" required />
+      <select id="type">
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+      </select>
+      <button type="submit">Add</button>
+    </form>
+    <ul id="list"></ul>
+  </div>
+  <script>
+    const KEY = "fe_expenses_v1";
+    let items = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+    function formatINR(n) { return "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+    function save() { localStorage.setItem(KEY, JSON.stringify(items)); }
+    function removeItem(id) { items = items.filter(i => i.id !== id); save(); render(); }
+
+    function render() {
+      const inc = items.filter(i => i.type === "income").reduce((s, i) => s + i.amount, 0);
+      const exp = items.filter(i => i.type === "expense").reduce((s, i) => s + i.amount, 0);
+      document.getElementById("income").textContent = formatINR(inc);
+      document.getElementById("expense").textContent = formatINR(exp);
+      document.getElementById("balance").textContent = formatINR(inc - exp);
+
+      const ul = document.getElementById("list");
+      ul.innerHTML = "";
+      items.forEach(i => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span><strong>${i.title}</strong></span>
+          <span>
+            <span class="${i.type}">${i.type === "income" ? "+" : "-"}${formatINR(i.amount)}</span>
+            <button class="rm" onclick="removeItem(${i.id})">X</button>
+          </span>`;
+        ul.appendChild(li);
+      });
+    }
+
+    document.getElementById("txForm").addEventListener("submit", e => {
+      e.preventDefault();
+      items.unshift({
+        id: Date.now(),
+        title: document.getElementById("title").value.trim(),
+        amount: parseFloat(document.getElementById("amount").value),
+        type: document.getElementById("type").value
+      });
+      e.target.reset();
+      save(); render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
